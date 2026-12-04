@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'screens/library_screen.dart';
+import 'screens/home_screen.dart';
 import 'theme.dart';
 
 void main() => runApp(const GymApp());
@@ -22,7 +22,7 @@ class GymApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const LibraryScreen(),
+      home: const HomeScreen(),
     );
   }
 }

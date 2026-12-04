@@ -55,6 +55,14 @@ class Exercise {
 
 class ExerciseRepo {
   static List<Exercise>? _cache;
+  static Map<String, Exercise>? _byId;
+
+  static Future<Map<String, Exercise>> byId() async {
+    if (_byId != null) return _byId!;
+    final list = await load();
+    _byId = {for (final e in list) e.id: e};
+    return _byId!;
+  }
 
   static Future<List<Exercise>> load() async {
     if (_cache != null) return _cache!;
