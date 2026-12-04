@@ -111,6 +111,7 @@ class _AdminScreenState extends State<AdminScreen> {
       if (r == null) return;
       note = r;
     }
+    if (!mounted) return;
     if (action == 'delete') {
       final ok = await showDialog<bool>(
         context: context,
