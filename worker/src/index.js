@@ -231,7 +231,7 @@ export default {
         }
       }
 
-      if (parts.length === 0) return json({ ok: true, name: 'gym-assistant-api' });
+      if (parts.length === 0) return json({ ok: true, name: 'gym-assistant' });
       return err('مو موجود', 404);
     } catch (e) {
       return err('صار خطأ بالسيرفر', 500);

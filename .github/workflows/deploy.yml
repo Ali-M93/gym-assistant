@@ -1,0 +1,99 @@
+name: نشر الويب والسيرفر (Cloudflare)
+
+# الرابط الواحد يقدّم نسخة الويب من التطبيق (للآيفون وأي متصفح)
+# وسيرفر الدليل (/listings و /admin) من نفس الـ Worker.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "pubspec.yaml"
+      - "assets/**"
+      - "data/exercises_ar.json"
+      - "worker/**"
+      - "tool/patch_web.py"
+      - ".github/workflows/deploy.yml"
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ADMIN_KEY: ${{ secrets.GYM_ADMIN_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test server
+        working-directory: worker
+        run: node test.mjs
+
+      - name: Check secrets
+        run: |
+          ok=true
+          for s in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ADMIN_KEY; do
+            [ -n "${!s}" ] || { echo "::warning::السر $s ناقص بـ Settings → Secrets → Actions — ما ننشر"; ok=false; }
+          done
+          echo "READY=$ok" >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@v2
+        if: env.READY == 'true'
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build web
+        if: env.READY == 'true'
+        run: |
+          flutter create --org com.alim --project-name gym_assistant --platforms web .
+          rm -rf test
+          python3 tool/patch_web.py
+          for s in 192 512; do
+            convert assets/app_icon.png -resize ${s}x${s} web/icons/Icon-$s.png
+            convert assets/app_icon.png -resize ${s}x${s} -background '#0B0A12' -gravity center -extent ${s}x${s} web/icons/Icon-maskable-$s.png
+          done
+          convert assets/app_icon.png -resize 32x32 web/favicon.png
+          flutter pub get
+          flutter build web --release
+          rm -rf worker/public && cp -r build/web worker/public
+          ls worker/public | head -20
+
+      - name: D1 database
+        if: env.READY == 'true'
+        working-directory: worker
+        run: |
+          W="npx --yes wrangler@3"
+          find_id() { $W d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s).find(d=>d.name==="gym-assistant");console.log(x?x.uuid:"")})'; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then $W d1 create gym-assistant; ID=$(find_id); fi
+          [ -n "$ID" ] || { echo "::error::ما انخلقت قاعدة D1"; exit 1; }
+          sed -i "s/__D1_ID__/$ID/" wrangler.toml
+          $W d1 execute gym-assistant --remote --file schema.sql -y
+
+      - name: Deploy
+        if: env.READY == 'true'
+        working-directory: worker
+        run: |
+          npx --yes wrangler@3 deploy | tee deploy.txt
+          printf '%s' "$ADMIN_KEY" | npx --yes wrangler@3 secret put ADMIN_KEY
+          grep -o 'https://[^ ]*workers.dev' deploy.txt | head -1 > url.txt || true
+          echo "### الرابط: $(cat url.txt)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test
+        if: env.READY == 'true'
+        working-directory: worker
+        run: |
+          U=$(cat url.txt)
+          [ -n "$U" ] || exit 0
+          curl -fsS "$U/listings?type=gym" | head -c 300; echo
+          curl -fsS "$U/" | grep -o '<title>[^<]*</title>'

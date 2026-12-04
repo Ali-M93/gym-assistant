@@ -1,14 +1,18 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// رابط سيرفر الدليل (Cloudflare Worker). ينبدل بـ --dart-define=API_URL=…
-const apiBase = String.fromEnvironment(
+const _apiDefault = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'https://gym-assistant-api.ali-m93893110.workers.dev',
+  defaultValue: 'https://gym-assistant.ali-m93893110.workers.dev',
 );
+
+/// بالويب نفس الـ Worker يقدّم التطبيق والسيرفر، فنستعمل نفس الرابط.
+String get apiBase => kIsWeb ? Uri.base.origin : _apiDefault;
 
 const govs = [
   'بغداد', 'البصرة', 'نينوى', 'أربيل', 'السليمانية', 'دهوك', 'حلبجة',

@@ -4,3 +4,5 @@ __pycache__/
 build/
 .flutter-plugins*
 pubspec.lock
+worker/public/
+worker/node_modules/
