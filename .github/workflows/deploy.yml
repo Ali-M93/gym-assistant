@@ -14,6 +14,7 @@ on:
       - "data/exercises_ar.json"
       - "worker/**"
       - "tool/patch_web.py"
+      - "tool/icons_web.yaml"
       - ".github/workflows/deploy.yml"
 
 concurrency:
@@ -56,13 +57,9 @@ jobs:
         run: |
           flutter create --org com.alim --project-name gym_assistant --platforms web .
           rm -rf test
-          python3 tool/patch_web.py
-          for s in 192 512; do
-            convert assets/app_icon.png -resize ${s}x${s} web/icons/Icon-$s.png
-            convert assets/app_icon.png -resize ${s}x${s} -background '#0B0A12' -gravity center -extent ${s}x${s} web/icons/Icon-maskable-$s.png
-          done
-          convert assets/app_icon.png -resize 32x32 web/favicon.png
           flutter pub get
+          dart run flutter_launcher_icons -f tool/icons_web.yaml
+          python3 tool/patch_web.py
           flutter build web --release
           rm -rf worker/public && cp -r build/web worker/public
           ls worker/public | head -20

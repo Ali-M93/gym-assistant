@@ -1,6 +1,6 @@
 """يعدّل ملفات الويب اللي يولّدها `flutter create --platforms web`:
 العنوان، اللغة، ألوان التطبيق، وبيانات «أضف للشاشة الرئيسية» بالآيفون.
-الأيقونات تنعمل بـ ImageMagick داخل deploy.yml.
+الأيقونات تنعمل قبله بـ flutter_launcher_icons (tool/icons_web.yaml).
 """
 import json
 import os
