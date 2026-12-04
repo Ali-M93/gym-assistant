@@ -30,6 +30,17 @@ if "android.permission.INTERNET" not in man:
         1,
     )
 man = re.sub(r'android:label="[^"]*"', f'android:label="{LABEL}"', man, count=1)
+# روابط الواتساب والاتصال (url_launcher يحتاجها من أندرويد 11)
+LAUNCH = """
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent>
+"""
+if "android.intent.action.DIAL" not in man:
+    if "</queries>" in man:
+        man = man.replace("</queries>", LAUNCH + "    </queries>", 1)
+    else:
+        man = man.replace("</manifest>", "    <queries>" + LAUNCH + "    </queries>\n</manifest>", 1)
 write(man_p, man)
 
 # ---------------- build.gradle(.kts) ----------------

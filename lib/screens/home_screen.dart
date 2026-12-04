@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../directory/directory_screen.dart';
 import '../theme.dart';
 import 'library_screen.dart';
 import 'my_plan_screen.dart';
@@ -8,7 +9,7 @@ import 'plans_screen.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  /// التبويب المفتوح: 0 خطتي، 1 الخطط، 2 التمارين.
+  /// التبويب المفتوح: 0 خطتي، 1 الخطط، 2 التمارين، 3 الدليل.
   static final tab = ValueNotifier<int>(0);
 
   @override
@@ -19,7 +20,12 @@ class HomeScreen extends StatelessWidget {
         body: SpaceBackground(
           child: IndexedStack(
             index: i,
-            children: const [MyPlanTab(), PlansTab(), LibraryScreen()],
+            children: const [
+              MyPlanTab(),
+              PlansTab(),
+              LibraryScreen(),
+              DirectoryTab(),
+            ],
           ),
         ),
         bottomNavigationBar: NavigationBar(
@@ -40,6 +46,10 @@ class HomeScreen extends StatelessWidget {
                 icon: Icon(Icons.fitness_center),
                 selectedIcon: Icon(Icons.fitness_center),
                 label: 'التمارين'),
+            NavigationDestination(
+                icon: Icon(Icons.storefront_outlined),
+                selectedIcon: Icon(Icons.storefront),
+                label: 'الدليل'),
           ],
         ),
       ),

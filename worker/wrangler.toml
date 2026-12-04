@@ -1,0 +1,9 @@
+name = "gym-assistant-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# database_id ينكتب تلقائياً بـ .github/workflows/api.yml
+[[d1_databases]]
+binding = "DB"
+database_name = "gym-assistant"
+database_id = "__D1_ID__"
