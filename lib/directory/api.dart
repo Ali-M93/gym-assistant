@@ -5,10 +5,12 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'api_url.dart';
+
 /// رابط سيرفر الدليل (Cloudflare Worker). ينبدل بـ --dart-define=API_URL=…
 const _apiDefault = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'https://gym-assistant.ali-m93893110.workers.dev',
+  defaultValue: apiUrlFromDeploy,
 );
 
 /// بالويب نفس الـ Worker يقدّم التطبيق والسيرفر، فنستعمل نفس الرابط.

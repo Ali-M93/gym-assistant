@@ -17,6 +17,9 @@ on:
       - "tool/icons_web.yaml"
       - ".github/workflows/deploy.yml"
 
+permissions:
+  contents: write
+
 concurrency:
   group: deploy
   cancel-in-progress: true
@@ -93,3 +96,18 @@ jobs:
           [ -n "$U" ] || exit 0
           curl -fsS "$U/listings?type=gym" | head -c 300; echo
           curl -fsS "$U/" | grep -o '<title>[^<]*</title>'
+
+      # نسخة الأندرويد تحتاج الرابط: نكتبه بالكود إذا تغيّر.
+      - name: Save URL for Android
+        if: env.READY == 'true'
+        run: |
+          U=$(cat worker/url.txt)
+          [ -n "$U" ] || exit 0
+          F=lib/directory/api_url.dart
+          grep -q "'$U'" $F && exit 0
+          sed -i "s#^const apiUrlFromDeploy = .*#const apiUrlFromDeploy = '$U';#" $F
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add $F
+          git commit -m "رابط السيرفر: $U"
+          git push
