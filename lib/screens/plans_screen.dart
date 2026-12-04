@@ -5,6 +5,7 @@ import '../models/plan.dart';
 import '../plan_store.dart';
 import '../theme.dart';
 import 'home_screen.dart';
+import 'plan_editor_screen.dart';
 import 'plan_widgets.dart';
 
 /// تبويب «الخطط»: سوّي خطتك، أو اختار وحدة جاهزة.
@@ -25,6 +26,12 @@ class PlansTab extends StatelessWidget {
           _BuilderCard(
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const BuilderScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          _CoachCard(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PlanEditorScreen()),
             ),
           ),
           const SizedBox(height: 20),
@@ -79,6 +86,43 @@ class _BuilderCard extends StatelessWidget {
             ),
             Icon(Icons.chevron_left, color: Colors.white),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CoachCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _CoachCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: const Glass(
+          child: Row(
+            children: [
+              Icon(Icons.edit_note, size: 34, color: AppColors.pink),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('عندي خطة من الكابتن',
+                        style: TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w800)),
+                    Text('اكتب خطتك بنفسك: الأيام، التمارين، الجولات والتكرار.',
+                        style: TextStyle(color: AppColors.muted)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left, color: AppColors.muted),
+            ],
+          ),
         ),
       ),
     );
@@ -329,6 +373,16 @@ class PlanPreviewScreen extends StatelessWidget {
                     label: 'اعتمد هاي الخطة',
                     icon: Icons.check_circle,
                     onPressed: () => _adopt(context),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PlanEditorScreen(initial: plan),
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit),
+                    label: const Text('عدّلها قبل ما تعتمدها'),
                   ),
                 ],
               );

@@ -2,13 +2,16 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/exercise.dart';
+import '../models/plan.dart';
 import '../theme.dart';
 import 'exercise_screen.dart';
 
 const _levels = ['مبتدئ', 'متوسط', 'متقدم'];
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  /// وضع الاختيار: الضغط على تمرين يرجّعه (لمحرر الخطة) بدل ما يفتحه.
+  final bool pickMode;
+  const LibraryScreen({super.key, this.pickMode = false});
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -80,22 +83,57 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  /// تمرين الكابتن مو بالمكتبة: نكتب اسمه بس.
+  Future<void> _customName() async {
+    final ctrl = TextEditingController(text: _query.trim());
+    final name = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('اسم التمرين'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'مثلاً: بنش مائل سميث'),
+          onSubmitted: (v) => Navigator.pop(c, v),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('إلغاء')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, ctrl.text),
+              child: const Text('أضف')),
+        ],
+      ),
+    );
+    final n = name?.trim() ?? '';
+    if (n.isEmpty || !mounted) return;
+    Navigator.of(context).pop(customExercise(n));
+  }
+
   Widget _header(int count) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.asset('assets/app_icon.png', width: 46, height: 46),
-          ),
+          if (widget.pickMode)
+            IconButton(
+              icon: const Icon(Icons.arrow_forward),
+              onPressed: () => Navigator.of(context).pop(),
+            )
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset('assets/app_icon.png', width: 46, height: 46),
+            ),
           const SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'مساعد الجم',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              Text(
+                widget.pickMode ? 'اختار تمرين' : 'مساعد الجم',
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               ),
               Text(
                 _loading ? 'جاري التحميل...' : '$count تمرين',
@@ -103,6 +141,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
             ],
           ),
+          if (widget.pickMode) ...[
+            const Spacer(),
+            TextButton.icon(
+              onPressed: _customName,
+              icon: const Icon(Icons.add),
+              label: const Text('مو موجود؟'),
+            ),
+          ],
         ],
       ),
     );
@@ -197,7 +243,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (_, i) => _ExerciseCard(items[i]),
+      itemBuilder: (_, i) => _ExerciseCard(items[i], pick: widget.pickMode),
     );
   }
 }
@@ -254,7 +300,8 @@ class _FilterButton extends StatelessWidget {
 
 class _ExerciseCard extends StatelessWidget {
   final Exercise e;
-  const _ExerciseCard(this.e);
+  final bool pick;
+  const _ExerciseCard(this.e, {this.pick = false});
 
   @override
   Widget build(BuildContext context) {
@@ -262,9 +309,11 @@ class _ExerciseCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ExerciseScreen(exercise: e)),
-        ),
+        onTap: () => pick
+            ? Navigator.of(context).pop(e)
+            : Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => ExerciseScreen(exercise: e)),
+              ),
         child: Glass(
           padding: const EdgeInsets.all(10),
           child: Row(

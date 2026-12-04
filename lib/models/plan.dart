@@ -76,8 +76,16 @@ class PlanItem {
   final int sets;
   final String reps;
   final int restSec;
-  const PlanItem(this.exercise, this.sets, this.reps, this.restSec);
+  final String note; // ملاحظة الكابتن: الوزن، دروب سيت…
+  const PlanItem(this.exercise, this.sets, this.reps, this.restSec,
+      {this.note = ''});
 }
+
+/// سطر صغير تحت اسم اليوم: العضلات (إذا معروفة) وعدد التمارين.
+String dayInfo(PlanDay d) => [
+      if (d.focus.isNotEmpty) d.focus,
+      '${d.items.length} تمارين',
+    ].join(' • ');
 
 class PlanDay {
   final String title;
@@ -87,11 +95,76 @@ class PlanDay {
 }
 
 class Plan {
-  final PlanRequest request;
+  final String title;
+  final PlanRequest? request; // null = خطة كتبها المستخدم (مثلاً من الكابتن)
   final List<PlanDay> days;
-  const Plan(this.request, this.days);
+  const Plan(this.title, this.request, this.days);
 
-  String get schedule => _schedules[request.days] ?? '';
+  String get schedule => _schedules[days.length] ?? '';
+}
+
+// ---------------------------------------------------------------------------
+// الخطة الخاصة (اللي يكتبها المستخدم بنفسه)
+// ---------------------------------------------------------------------------
+
+const customPrefix = 'custom:';
+
+/// تمرين مو موجود بالمكتبة: اسم بس.
+Exercise customExercise(String name) => Exercise(
+      id: '$customPrefix$name',
+      nameAr: name,
+      nameEn: '',
+      primary: const [],
+      secondary: const [],
+      stepsAr: const [],
+      stepsEn: const [],
+      images: const [],
+    );
+
+Map<String, dynamic> planToJson(Plan p) => {
+      'title': p.title,
+      'days': [
+        for (final d in p.days)
+          {
+            'title': d.title,
+            'items': [
+              for (final i in d.items)
+                {
+                  'id': i.exercise.id,
+                  'sets': i.sets,
+                  'reps': i.reps,
+                  'rest': i.restSec,
+                  if (i.note.isNotEmpty) 'note': i.note,
+                }
+            ],
+          }
+      ],
+    };
+
+Plan planFromJson(Map<String, dynamic> j, Map<String, Exercise> byId) {
+  final days = <PlanDay>[];
+  for (final d in (j['days'] as List? ?? const [])) {
+    final m = d as Map<String, dynamic>;
+    final items = <PlanItem>[];
+    for (final it in (m['items'] as List? ?? const [])) {
+      final x = it as Map<String, dynamic>;
+      final id = x['id'] as String;
+      final e = byId[id] ??
+          customExercise(id.startsWith(customPrefix)
+              ? id.substring(customPrefix.length)
+              : id);
+      items.add(PlanItem(
+        e,
+        (x['sets'] as num?)?.toInt() ?? 3,
+        x['reps'] as String? ?? '10',
+        (x['rest'] as num?)?.toInt() ?? 60,
+        note: x['note'] as String? ?? '',
+      ));
+    }
+    days.add(PlanDay(m['title'] as String? ?? 'يوم ${days.length + 1}', '',
+        items));
+  }
+  return Plan(j['title'] as String? ?? 'خطتي', null, days);
 }
 
 const _schedules = {
@@ -386,5 +459,5 @@ Plan buildPlan(PlanRequest r, Map<String, Exercise> byId) {
     }
     days.add(PlanDay(name, focus, items));
   }
-  return Plan(r, days);
+  return Plan(r.title, r, days);
 }

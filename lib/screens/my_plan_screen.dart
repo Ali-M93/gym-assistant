@@ -5,6 +5,7 @@ import '../models/plan.dart';
 import '../plan_store.dart';
 import '../theme.dart';
 import 'home_screen.dart';
+import 'plan_editor_screen.dart';
 import 'plan_widgets.dart';
 import 'plans_screen.dart';
 
@@ -43,7 +44,7 @@ class _MyPlanTabState extends State<MyPlanTab> {
     if (!mounted) return;
     setState(() {
       _saved = saved;
-      _plan = saved == null ? null : buildPlan(saved.request, byId);
+      _plan = saved?.build(byId);
       _checked.clear();
       _loading = false;
     });
@@ -74,18 +75,19 @@ class _MyPlanTabState extends State<MyPlanTab> {
               PopupMenuButton<String>(
                 color: const Color(0xFF1C1530),
                 icon: const Icon(Icons.more_vert),
-                onSelected: (v) => _menu(v, saved),
+                onSelected: (v) => _menu(v, plan),
                 itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'edit', child: Text('عدّل الخطة')),
                   PopupMenuItem(value: 'change', child: Text('بدّل الخطة')),
                   PopupMenuItem(value: 'clear', child: Text('امسح الخطة')),
                 ],
               ),
             ],
           ),
-          Text(saved.request.title,
+          Text(plan.title,
               style: const TextStyle(color: AppColors.muted)),
           const SizedBox(height: 12),
-          _Stats(saved: saved),
+          _Stats(saved: saved, dayCount: plan.days.length),
           const SizedBox(height: 18),
           DayHeader(day: today, badge: 'تمرينك الجاي'),
           const SizedBox(height: 8),
@@ -103,7 +105,7 @@ class _MyPlanTabState extends State<MyPlanTab> {
           BigButton(
             label: allDone ? 'خلصت التمرين 💪' : 'خلصت التمرين',
             icon: Icons.check_circle,
-            onPressed: () => _finish(saved, allDone),
+            onPressed: () => _finish(saved, plan.days.length, allDone),
           ),
           const SizedBox(height: 26),
           const Text('باقي الأيام',
@@ -116,7 +118,7 @@ class _MyPlanTabState extends State<MyPlanTab> {
     );
   }
 
-  Future<void> _finish(SavedPlan saved, bool allDone) async {
+  Future<void> _finish(SavedPlan saved, int dayCount, bool allDone) async {
     if (!allDone) {
       final ok = await showDialog<bool>(
         context: context,
@@ -135,14 +137,20 @@ class _MyPlanTabState extends State<MyPlanTab> {
       );
       if (ok != true) return;
     }
-    await PlanStore.finishDay(saved);
+    await PlanStore.finishDay(saved, dayCount);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text('عاشت إيدك! هذا تمرينك رقم ${saved.done + 1} 💪'),
     ));
   }
 
-  Future<void> _menu(String v, SavedPlan saved) async {
+  Future<void> _menu(String v, Plan plan) async {
+    if (v == 'edit') {
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => PlanEditorScreen(initial: plan, editingCurrent: true),
+      ));
+      return;
+    }
     if (v == 'change') {
       HomeScreen.tab.value = 1;
       return;
@@ -168,7 +176,8 @@ class _MyPlanTabState extends State<MyPlanTab> {
 
 class _Stats extends StatelessWidget {
   final SavedPlan saved;
-  const _Stats({required this.saved});
+  final int dayCount;
+  const _Stats({required this.saved, required this.dayCount});
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +195,7 @@ class _Stats extends StatelessWidget {
       children: [
         Expanded(child: _stat('${saved.done}', 'تمرين خلص')),
         const SizedBox(width: 10),
-        Expanded(child: _stat('${saved.request.days}', 'أيام بالأسبوع')),
+        Expanded(child: _stat('$dayCount', 'أيام بالأسبوع')),
         const SizedBox(width: 10),
         Expanded(child: _stat(lastText, 'آخر تمرين')),
       ],
@@ -227,7 +236,7 @@ class _OtherDay extends StatelessWidget {
           child: ExpansionTile(
             title: Text(day.title,
                 style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('${day.focus} • ${day.items.length} تمارين',
+            subtitle: Text(dayInfo(day),
                 style: const TextStyle(color: AppColors.muted, fontSize: 13)),
             childrenPadding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
             children: [
@@ -274,7 +283,7 @@ class _Empty extends StatelessWidget {
                       TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               const Text(
-                'سوّي خطة على مقاسك بكم سؤال، أو اختار وحدة جاهزة.',
+                'سوّي خطة على مقاسك بكم سؤال، أو اختار وحدة جاهزة، أو اكتب خطة الكابتن مالتك.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.muted),
               ),
@@ -295,6 +304,19 @@ class _Empty extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16)),
                 ),
                 child: const Text('الخطط الجاهزة'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PlanEditorScreen()),
+                ),
+                icon: const Icon(Icons.edit_note),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                ),
+                label: const Text('عندي خطة من الكابتن'),
               ),
             ],
           ),

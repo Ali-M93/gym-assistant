@@ -31,9 +31,13 @@ class PlanItemTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ExerciseScreen(exercise: e)),
-        ),
+        // تمرين الكابتن المكتوب باليد ما عنده صفحة.
+        onTap: e.id.startsWith(customPrefix)
+            ? null
+            : () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => ExerciseScreen(exercise: e)),
+                ),
         child: Opacity(
           opacity: done ? 0.55 : 1,
           child: Glass(
@@ -82,6 +86,13 @@ class PlanItemTile extends StatelessWidget {
                           Tag(restLabel(item.restSec)),
                         ],
                       ),
+                      if (item.note.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('📝 ${item.note}',
+                              style: const TextStyle(
+                                  fontSize: 12, color: AppColors.muted)),
+                        ),
                     ],
                   ),
                 ),
@@ -129,7 +140,7 @@ class DayHeader extends StatelessWidget {
               Text(day.title,
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w800)),
-              Text('${day.focus} • ${day.items.length} تمارين',
+              Text(dayInfo(day),
                   style:
                       const TextStyle(fontSize: 13, color: AppColors.muted)),
             ],
